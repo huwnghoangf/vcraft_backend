@@ -40,14 +40,25 @@ public class ArtisanRepositoryAdapter implements ArtisanRepository {
     @Override
     public List<ArtisanProfile> findAllApproved(int page, int limit, String search, String district) {
         var pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return jpaRepository.searchApproved(search, district, pageable).getContent().stream()
+        var result = hasSearch(search)
+                ? jpaRepository.searchApproved(search.trim(), district, pageable)
+                : jpaRepository.findApproved(district, pageable);
+        return result.getContent().stream()
                 .map(this::toDomain)
                 .toList();
     }
 
     @Override
     public long countApproved(String search, String district) {
-        return jpaRepository.searchApproved(search, district, PageRequest.of(0, 1)).getTotalElements();
+        var pageable = PageRequest.of(0, 1);
+        return (hasSearch(search)
+                ? jpaRepository.searchApproved(search.trim(), district, pageable)
+                : jpaRepository.findApproved(district, pageable))
+                .getTotalElements();
+    }
+
+    private boolean hasSearch(String search) {
+        return search != null && !search.isBlank();
     }
 
     @Override

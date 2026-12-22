@@ -46,14 +46,25 @@ public class UserRepositoryAdapter implements UserRepository {
     @Override
     public List<User> findAll(String role, int page, int limit, String search) {
         var pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return jpaRepository.searchUsers(role, search, pageable).getContent().stream()
+        var result = hasSearch(search)
+                ? jpaRepository.searchUsers(role, search.trim(), pageable)
+                : jpaRepository.findUsers(role, pageable);
+        return result.getContent().stream()
                 .map(this::toDomain)
                 .toList();
     }
 
     @Override
     public long count(String role, String search) {
-        return jpaRepository.searchUsers(role, search, PageRequest.of(0, 1)).getTotalElements();
+        var pageable = PageRequest.of(0, 1);
+        return (hasSearch(search)
+                ? jpaRepository.searchUsers(role, search.trim(), pageable)
+                : jpaRepository.findUsers(role, pageable))
+                .getTotalElements();
+    }
+
+    private boolean hasSearch(String search) {
+        return search != null && !search.isBlank();
     }
 
     private User toDomain(UserEntity entity) {
