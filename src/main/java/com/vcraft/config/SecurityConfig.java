@@ -42,6 +42,7 @@ public class SecurityConfig {
             "/api/v1/batches/*",
             "/api/v1/batches/*/logs",
             "/api/v1/trace/**",
+            "/api/v1/qr/**",
             "/api/v1/map/**",
             "/api/v1/news",
             "/api/v1/news/*",

@@ -15,7 +15,7 @@ public interface ArtisanJpaRepository extends JpaRepository<ArtisanProfileEntity
 
     @Query("SELECT a FROM ArtisanProfileEntity a WHERE a.status = 'APPROVED' AND " +
            "(:district IS NULL OR a.district = :district) AND " +
-           "(:search IS NULL OR LOWER(a.workshopName) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(a.ownerName) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "(:search IS NULL OR LOWER(a.workshopName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(a.ownerName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<ArtisanProfileEntity> searchApproved(@Param("search") String search, @Param("district") String district, Pageable pageable);
 
     Page<ArtisanProfileEntity> findByStatus(String status, Pageable pageable);
