@@ -68,7 +68,7 @@ public class DomainBeansConfig {
                                     ProductionLogRepository logRepository,
                                     ArtisanRepository artisanRepository,
                                     QrCodeGenerator qrCodeGenerator,
-                                    @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
+                                    @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         return new BatchService(batchRepository, logRepository, artisanRepository, qrCodeGenerator, frontendUrl);
     }
 

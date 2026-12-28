@@ -26,7 +26,7 @@ public class QrController {
     @GetMapping("/{batchId}")
     @Operation(summary = "Lấy đường dẫn ảnh mã QR Code của lô sản xuất")
     public ResponseEntity<Map<String, String>> getQrCode(@PathVariable UUID batchId) {
-        Batch batch = batchService.getBatchDetail(batchId);
+        Batch batch = batchService.ensureQrCode(batchId);
         return ResponseEntity.ok(Map.of(
                 "batchId", batch.id().toString(),
                 "qrCodeUrl", batch.qrCodeUrl() != null ? batch.qrCodeUrl() : "",

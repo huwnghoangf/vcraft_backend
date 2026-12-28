@@ -133,7 +133,7 @@ public class BatchService {
         return batchRepository.save(updated);
     }
 
-    // Production Logs
+    public Batch ensureQrCode(UUID batchId) {        Batch current = getBatchDetail(batchId);        if (current.qrCodeUrl() != null && !current.qrCodeUrl().isBlank()) return current;        String token = current.qrToken() != null && !current.qrToken().isBlank()                ? current.qrToken() : UUID.randomUUID().toString().replace("-", "");        String qrCodeUrl = qrCodeGenerator.generateQrCode(frontendUrl + "/trace/" + batchId,                "qr_batch_" + batchId);        return batchRepository.save(new Batch(current.id(), current.artisanId(), current.name(),                current.description(), current.quantity(), current.status(), qrCodeUrl, token,                current.createdAt(), Instant.now()));    }    // Production Logs
     public ProductionLog addLog(Caller caller, UUID batchId, String stage, String note, List<String> images, Instant timestamp) {
         Batch batch = getBatchDetail(batchId);
         checkArtisanOwnership(caller, batch.artisanId());

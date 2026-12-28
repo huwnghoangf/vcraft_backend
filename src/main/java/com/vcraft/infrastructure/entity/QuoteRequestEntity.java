@@ -1,7 +1,6 @@
 package com.vcraft.infrastructure.entity;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -43,7 +42,7 @@ public class QuoteRequestEntity {
     private String status;
 
     @Column(columnDefinition = "jsonb")
-    @Convert(converter = JsonUuidListConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<UUID> targetArtisanIds;
 
     @Column(name = "delivery_note")
@@ -51,7 +50,6 @@ public class QuoteRequestEntity {
 
     @Column(columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
-    @Convert(converter = JsonListConverter.class)
     private List<String> deliveryImages;
 
     @Column(name = "accepted_bid_id")

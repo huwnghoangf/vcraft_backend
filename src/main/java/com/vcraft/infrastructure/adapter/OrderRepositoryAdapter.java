@@ -65,6 +65,17 @@ public class OrderRepositoryAdapter implements OrderRepository {
         return jpaRepository.countByArtisanIdAndStatus(artisanId, statusStr);
     }
 
+    @Override
+    public List<Order> findAll(OrderStatus status, int page, int limit) {
+        var pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit), Sort.by(Sort.Direction.DESC, "createdAt"));
+        return jpaRepository.findAllByStatus(status != null ? status.name() : null, pageable).getContent().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public long countAll(OrderStatus status) {
+        return jpaRepository.countAllByStatus(status != null ? status.name() : null);
+    }
+
     private Order toDomain(OrderEntity entity) {
         List<OrderItem> items = entity.getItems().stream()
                 .map(i -> new OrderItem(i.getId(), entity.getId(), i.getProductId(), i.getArtisanId(), i.getProductName(), i.getPrice(), i.getQuantity()))

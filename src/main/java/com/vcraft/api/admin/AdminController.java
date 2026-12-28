@@ -6,6 +6,8 @@ import com.vcraft.domain.model.ArtisanProfile;
 import com.vcraft.domain.model.Caller;
 import com.vcraft.domain.model.QuoteRequest;
 import com.vcraft.domain.model.User;
+import com.vcraft.domain.model.Order;
+import com.vcraft.domain.service.OrderService;
 import com.vcraft.domain.service.AdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +30,26 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final AdminService adminService;
+    private final OrderService orderService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, OrderService orderService) {
         this.adminService = adminService;
+        this.orderService = orderService;
+    }
+
+    @GetMapping("/orders")
+    @Operation(summary = "BQL xem toàn bộ đơn hàng")
+    public ResponseEntity<PageResponse<Order>> getAllOrders(Authentication authentication, @RequestParam(required = false) String status, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
+        Caller caller = CallerResolver.resolve(authentication);
+        List<Order> data = orderService.getAllOrders(caller, status, page, limit);
+        return ResponseEntity.ok(PageResponse.of(data, page, limit, orderService.countAllOrders(caller, status)));
+    }
+
+    @PatchMapping("/orders/{id}/delivered")
+    @Operation(summary = "BQL xác nhận đơn SHIPPING đã giao và thu COD")
+    public ResponseEntity<Order> confirmDelivered(Authentication authentication, @PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
+        Caller caller = CallerResolver.resolve(authentication);
+        return ResponseEntity.ok(orderService.confirmDelivered(caller, id, body != null ? body.get("note") : null));
     }
 
     @GetMapping("/artisans/pending")

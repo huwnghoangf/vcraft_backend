@@ -20,4 +20,8 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
 
     @Query("SELECT COUNT(DISTINCT o) FROM OrderEntity o JOIN o.items i WHERE i.artisanId = :artisanId AND (:status IS NULL OR o.status = :status)")
     long countByArtisanIdAndStatus(@Param("artisanId") UUID artisanId, @Param("status") String status);
+    @Query("SELECT o FROM OrderEntity o WHERE (:status IS NULL OR o.status = :status)")
+    Page<OrderEntity> findAllByStatus(@Param("status") String status, Pageable pageable);
+    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE (:status IS NULL OR o.status = :status)")
+    long countAllByStatus(@Param("status") String status);
 }
