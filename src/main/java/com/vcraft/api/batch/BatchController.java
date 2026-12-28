@@ -66,12 +66,18 @@ public class BatchController {
         return ResponseEntity.ok(batchService.getBatchDetail(id));
     }
 
+    @GetMapping("/by-quote/{quoteId}")
+    @Operation(summary = "Danh sách lô sản xuất gắn với một yêu cầu báo giá")
+    public ResponseEntity<List<Batch>> getBatchesByQuote(@PathVariable UUID quoteId) {
+        return ResponseEntity.ok(batchService.getBatchesByQuoteId(quoteId));
+    }
+
     @PostMapping
     @Operation(summary = "Tạo lô sản xuất mới (ví dụ: mẻ đất / mẻ nung)")
     public ResponseEntity<Batch> createBatch(Authentication authentication,
                                              @Valid @RequestBody CreateBatchRequest request) {
         Caller caller = CallerResolver.resolve(authentication);
-        Batch batch = batchService.createBatch(caller, request.name(), request.description(), request.quantity());
+        Batch batch = batchService.createBatch(caller, request.name(), request.description(), request.quantity(), request.quoteRequestId());
         return ResponseEntity.status(HttpStatus.CREATED).body(batch);
     }
 

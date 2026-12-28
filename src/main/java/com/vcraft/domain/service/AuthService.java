@@ -25,17 +25,28 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordHasher passwordHasher;
     private final TokenIssuer tokenIssuer;
+    private final NotificationService notificationService;
 
     public AuthService(UserRepository userRepository,
                        ArtisanRepository artisanRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordHasher passwordHasher,
                        TokenIssuer tokenIssuer) {
+        this(userRepository, artisanRepository, refreshTokenRepository, passwordHasher, tokenIssuer, null);
+    }
+
+    public AuthService(UserRepository userRepository,
+                       ArtisanRepository artisanRepository,
+                       RefreshTokenRepository refreshTokenRepository,
+                       PasswordHasher passwordHasher,
+                       TokenIssuer tokenIssuer,
+                       NotificationService notificationService) {
         this.userRepository = userRepository;
         this.artisanRepository = artisanRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordHasher = passwordHasher;
         this.tokenIssuer = tokenIssuer;
+        this.notificationService = notificationService;
     }
 
     public AuthResult registerBuyer(String name, String email, String rawPassword, String phone) {
@@ -102,7 +113,20 @@ public class AuthService {
                 Instant.now(),
                 Instant.now()
         );
-        return artisanRepository.save(profile);
+        ArtisanProfile savedProfile = artisanRepository.save(profile);
+        if (notificationService != null) {
+            userRepository.findAll("ADMIN", 1, 20, null).forEach(admin ->
+                    notificationService.notify(
+                            admin.id(),
+                            "Có xưởng gốm mới đăng ký",
+                            "Xưởng \"" + workshopName + "\" (" + ownerName + ") đang chờ Ban quản lý kiểm duyệt.",
+                            "ARTISAN",
+                            savedProfile.id(),
+                            "/dashboard/admin/artisans"
+                    )
+            );
+        }
+        return savedProfile;
     }
 
     public AuthResult login(String email, String rawPassword) {

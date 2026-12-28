@@ -50,10 +50,18 @@ public class BatchRepositoryAdapter implements BatchRepository {
         return jpaRepository.countByArtisanIdAndStatus(artisanId, status);
     }
 
+    @Override
+    public List<Batch> findByQuoteRequestId(UUID quoteRequestId) {
+        return jpaRepository.findByQuoteRequestIdOrderByCreatedAtDesc(quoteRequestId).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
     private Batch toDomain(BatchEntity entity) {
         return new Batch(
                 entity.getId(),
                 entity.getArtisanId(),
+                entity.getQuoteRequestId(),
                 entity.getName(),
                 entity.getDescription(),
                 entity.getQuantity(),
@@ -69,6 +77,7 @@ public class BatchRepositoryAdapter implements BatchRepository {
         return new BatchEntity(
                 domain.id(),
                 domain.artisanId(),
+                domain.quoteRequestId(),
                 domain.name(),
                 domain.description(),
                 domain.quantity(),

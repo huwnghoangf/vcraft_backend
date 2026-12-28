@@ -17,6 +17,9 @@ public class BatchEntity {
     @Column(name = "artisan_id", nullable = false)
     private UUID artisanId;
 
+    @Column(name = "quote_request_id")
+    private UUID quoteRequestId;
+
     @Column(nullable = false)
     private String name;
 
@@ -42,11 +45,12 @@ public class BatchEntity {
 
     public BatchEntity() {}
 
-    public BatchEntity(UUID id, UUID artisanId, String name, String description,
+    public BatchEntity(UUID id, UUID artisanId, UUID quoteRequestId, String name, String description,
                        int quantity, String status, String qrCodeUrl, String qrToken,
                        Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.artisanId = artisanId;
+        this.quoteRequestId = quoteRequestId;
         this.name = name;
         this.description = description;
         this.quantity = quantity;
@@ -61,6 +65,8 @@ public class BatchEntity {
     public void setId(UUID id) { this.id = id; }
     public UUID getArtisanId() { return artisanId; }
     public void setArtisanId(UUID artisanId) { this.artisanId = artisanId; }
+    public UUID getQuoteRequestId() { return quoteRequestId; }
+    public void setQuoteRequestId(UUID quoteRequestId) { this.quoteRequestId = quoteRequestId; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }

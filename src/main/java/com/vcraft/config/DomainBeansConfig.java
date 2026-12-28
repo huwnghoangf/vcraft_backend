@@ -6,6 +6,7 @@ import com.vcraft.domain.repository.BidRepository;
 import com.vcraft.domain.repository.CartRepository;
 import com.vcraft.domain.repository.CategoryRepository;
 import com.vcraft.domain.repository.NewsRepository;
+import com.vcraft.domain.repository.NotificationRepository;
 import com.vcraft.domain.repository.OrderRepository;
 import com.vcraft.domain.repository.ProductRepository;
 import com.vcraft.domain.repository.ProductionLogRepository;
@@ -20,6 +21,7 @@ import com.vcraft.domain.service.BatchService;
 import com.vcraft.domain.service.CartService;
 import com.vcraft.domain.service.CategoryService;
 import com.vcraft.domain.service.NewsService;
+import com.vcraft.domain.service.NotificationService;
 import com.vcraft.domain.service.OrderService;
 import com.vcraft.domain.service.PasswordHasher;
 import com.vcraft.domain.service.ProductService;
@@ -40,12 +42,18 @@ import org.springframework.context.annotation.Configuration;
 public class DomainBeansConfig {
 
     @Bean
+    public NotificationService notificationService(NotificationRepository notificationRepository) {
+        return new NotificationService(notificationRepository);
+    }
+
+    @Bean
     public AuthService authService(UserRepository userRepository,
                                   ArtisanRepository artisanRepository,
                                   RefreshTokenRepository refreshTokenRepository,
                                   PasswordHasher passwordHasher,
-                                  TokenIssuer tokenIssuer) {
-        return new AuthService(userRepository, artisanRepository, refreshTokenRepository, passwordHasher, tokenIssuer);
+                                  TokenIssuer tokenIssuer,
+                                  NotificationService notificationService) {
+        return new AuthService(userRepository, artisanRepository, refreshTokenRepository, passwordHasher, tokenIssuer, notificationService);
     }
 
     @Bean
@@ -68,8 +76,13 @@ public class DomainBeansConfig {
                                     ProductionLogRepository logRepository,
                                     ArtisanRepository artisanRepository,
                                     QrCodeGenerator qrCodeGenerator,
-                                    @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
-        return new BatchService(batchRepository, logRepository, artisanRepository, qrCodeGenerator, frontendUrl);
+                                    @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
+                                    QuoteRepository quoteRepository,
+                                    NotificationService notificationService,
+                                    OrderRepository orderRepository,
+                                    BidRepository bidRepository,
+                                    UserRepository userRepository) {
+        return new BatchService(batchRepository, logRepository, artisanRepository, qrCodeGenerator, frontendUrl, quoteRepository, notificationService, orderRepository, bidRepository, userRepository);
     }
 
     @Bean
@@ -83,8 +96,9 @@ public class DomainBeansConfig {
     @Bean
     public QuoteService quoteService(QuoteRepository quoteRepository,
                                     BidRepository bidRepository,
-                                    ArtisanRepository artisanRepository) {
-        return new QuoteService(quoteRepository, bidRepository, artisanRepository);
+                                    ArtisanRepository artisanRepository,
+                                    NotificationService notificationService) {
+        return new QuoteService(quoteRepository, bidRepository, artisanRepository, notificationService);
     }
 
     @Bean
@@ -96,8 +110,10 @@ public class DomainBeansConfig {
     public OrderService orderService(OrderRepository orderRepository,
                                      CartRepository cartRepository,
                                      ProductRepository productRepository,
-                                     ArtisanRepository artisanRepository) {
-        return new OrderService(orderRepository, cartRepository, productRepository, artisanRepository);
+                                     ArtisanRepository artisanRepository,
+                                     NotificationService notificationService,
+                                     UserRepository userRepository) {
+        return new OrderService(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, userRepository);
     }
 
     @Bean
@@ -106,15 +122,18 @@ public class DomainBeansConfig {
     }
 
     @Bean
-    public NewsService newsService(NewsRepository newsRepository) {
-        return new NewsService(newsRepository);
+    public NewsService newsService(NewsRepository newsRepository,
+                                   UserRepository userRepository,
+                                   NotificationService notificationService) {
+        return new NewsService(newsRepository, userRepository, notificationService);
     }
 
     @Bean
     public AdminService adminService(ArtisanRepository artisanRepository,
                                      UserRepository userRepository,
                                      QuoteRepository quoteRepository,
-                                     ProductRepository productRepository) {
-        return new AdminService(artisanRepository, userRepository, quoteRepository, productRepository);
+                                     ProductRepository productRepository,
+                                     NotificationService notificationService) {
+        return new AdminService(artisanRepository, userRepository, quoteRepository, productRepository, notificationService);
     }
 }

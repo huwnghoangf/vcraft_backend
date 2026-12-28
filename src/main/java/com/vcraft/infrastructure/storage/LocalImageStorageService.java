@@ -39,11 +39,17 @@ public class LocalImageStorageService implements ImageStorageService {
             String uniqueName = UUID.randomUUID().toString() + ext;
             Path targetFile = targetDir.resolve(uniqueName);
 
-            // Nén và tối ưu hóa kích cỡ ảnh (Max 1200x1200px)
-            Thumbnails.of(inputStream)
-                    .size(1200, 1200)
-                    .outputQuality(0.85)
-                    .toFile(targetFile.toFile());
+            byte[] bytes = inputStream.readAllBytes();
+            try {
+                // Nén và tối ưu hóa kích cỡ ảnh (Max 1200x1200px)
+                Thumbnails.of(new java.io.ByteArrayInputStream(bytes))
+                        .size(1200, 1200)
+                        .outputQuality(0.85)
+                        .toFile(targetFile.toFile());
+            } catch (Exception thumbEx) {
+                // Fallback cho các định dạng ImageIO không hỗ trợ (vd: webp, avif)
+                Files.write(targetFile, bytes);
+            }
 
             return baseUrl + "/uploads/" + subDir + "/" + uniqueName;
         } catch (Exception e) {

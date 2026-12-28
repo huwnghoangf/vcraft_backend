@@ -11,4 +11,5 @@ public interface BatchRepository {
     Batch save(Batch batch);
     List<Batch> findByArtisanId(UUID artisanId, String status, int page, int limit);
     long countByArtisanId(UUID artisanId, String status);
+    default List<Batch> findByQuoteRequestId(UUID quoteRequestId) { return List.of(); }
 }

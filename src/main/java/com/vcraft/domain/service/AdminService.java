@@ -23,15 +23,25 @@ public class AdminService {
     private final UserRepository userRepository;
     private final QuoteRepository quoteRepository;
     private final ProductRepository productRepository;
+    private final NotificationService notificationService;
 
     public AdminService(ArtisanRepository artisanRepository,
                         UserRepository userRepository,
                         QuoteRepository quoteRepository,
                         ProductRepository productRepository) {
+        this(artisanRepository, userRepository, quoteRepository, productRepository, null);
+    }
+
+    public AdminService(ArtisanRepository artisanRepository,
+                        UserRepository userRepository,
+                        QuoteRepository quoteRepository,
+                        ProductRepository productRepository,
+                        NotificationService notificationService) {
         this.artisanRepository = artisanRepository;
         this.userRepository = userRepository;
         this.quoteRepository = quoteRepository;
         this.productRepository = productRepository;
+        this.notificationService = notificationService;
     }
 
     public List<ArtisanProfile> getPendingArtisans(Caller caller, int page, int limit) {
@@ -56,7 +66,18 @@ public class AdminService {
                 artisan.familyHistory(), artisan.certificates(), artisan.images(),
                 ArtisanStatus.APPROVED, null, artisan.createdAt(), Instant.now()
         );
-        return artisanRepository.save(approved);
+        ArtisanProfile saved = artisanRepository.save(approved);
+        if (notificationService != null) {
+            notificationService.notify(
+                    artisan.userId(),
+                    "Hồ sơ xưởng gốm đã được duyệt",
+                    "Xưởng \"" + artisan.workshopName() + "\" đã được Ban quản lý phê duyệt. Bạn có thể đăng sản phẩm và tham gia báo giá ngay.",
+                    "ARTISAN",
+                    artisan.id(),
+                    "/dashboard/artisan"
+            );
+        }
+        return saved;
     }
 
     public ArtisanProfile rejectArtisan(Caller caller, UUID artisanId, String reason) {
@@ -71,7 +92,18 @@ public class AdminService {
                 artisan.familyHistory(), artisan.certificates(), artisan.images(),
                 ArtisanStatus.REJECTED, reason, artisan.createdAt(), Instant.now()
         );
-        return artisanRepository.save(rejected);
+        ArtisanProfile saved = artisanRepository.save(rejected);
+        if (notificationService != null) {
+            notificationService.notify(
+                    artisan.userId(),
+                    "Hồ sơ xưởng gốm chưa được duyệt",
+                    "Hồ sơ \"" + artisan.workshopName() + "\" bị từ chối" + (reason != null && !reason.isBlank() ? ": " + reason : "."),
+                    "ARTISAN",
+                    artisan.id(),
+                    "/dashboard/artisan/profile"
+            );
+        }
+        return saved;
     }
 
     public ArtisanProfile blockArtisan(Caller caller, UUID artisanId, String reason) {

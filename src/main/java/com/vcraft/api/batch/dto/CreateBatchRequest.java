@@ -9,5 +9,6 @@ public record CreateBatchRequest(
         String name,
         String description,
         int quantity,
-        List<UUID> productIds
+        List<UUID> productIds,
+        UUID quoteRequestId
 ) {}

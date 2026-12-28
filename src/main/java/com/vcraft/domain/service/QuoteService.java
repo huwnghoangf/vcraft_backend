@@ -53,6 +53,8 @@ public class QuoteService {
 
     private final ArtisanRepository artisanRepository;
 
+    private final NotificationService notificationService;
+
 
 
     public QuoteService(QuoteRepository quoteRepository,
@@ -61,11 +63,27 @@ public class QuoteService {
 
                         ArtisanRepository artisanRepository) {
 
+        this(quoteRepository, bidRepository, artisanRepository, null);
+
+    }
+
+
+
+    public QuoteService(QuoteRepository quoteRepository,
+
+                        BidRepository bidRepository,
+
+                        ArtisanRepository artisanRepository,
+
+                        NotificationService notificationService) {
+
         this.quoteRepository = quoteRepository;
 
         this.bidRepository = bidRepository;
 
         this.artisanRepository = artisanRepository;
+
+        this.notificationService = notificationService;
 
     }
 
@@ -270,7 +288,26 @@ public class QuoteService {
 
         );
 
-        return quoteRepository.save(updated);
+        QuoteRequest saved = quoteRepository.save(updated);
+        if (notificationService != null) {
+            List<ArtisanProfile> targets = (saved.targetArtisanIds() != null && !saved.targetArtisanIds().isEmpty())
+                    ? saved.targetArtisanIds().stream()
+                            .map(id -> artisanRepository.findById(id).orElse(null))
+                            .filter(a -> a != null)
+                            .toList()
+                    : artisanRepository.findAllApproved(1, 50, null, null);
+            for (ArtisanProfile art : targets) {
+                notificationService.notify(
+                        art.userId(),
+                        "Có yêu cầu báo giá sỉ mới",
+                        "Yêu cầu \"" + saved.title() + "\" (" + saved.quantity() + " " + saved.unit() + ") đang chờ xưởng chào giá.",
+                        "QUOTE",
+                        saved.id(),
+                        "/quote/" + saved.id()
+                );
+            }
+        }
+        return saved;
 
     }
 
@@ -328,7 +365,26 @@ public class QuoteService {
 
         );
 
-        return quoteRepository.save(updated);
+        QuoteRequest saved = quoteRepository.save(updated);
+        if (notificationService != null) {
+            List<ArtisanProfile> targets = (saved.targetArtisanIds() != null && !saved.targetArtisanIds().isEmpty())
+                    ? saved.targetArtisanIds().stream()
+                            .map(id -> artisanRepository.findById(id).orElse(null))
+                            .filter(a -> a != null)
+                            .toList()
+                    : artisanRepository.findAllApproved(1, 50, null, null);
+            for (ArtisanProfile art : targets) {
+                notificationService.notify(
+                        art.userId(),
+                        "Có yêu cầu báo giá sỉ mới",
+                        "Yêu cầu \"" + saved.title() + "\" (" + saved.quantity() + " " + saved.unit() + ") đang chờ xưởng chào giá.",
+                        "QUOTE",
+                        saved.id(),
+                        "/quote/" + saved.id()
+                );
+            }
+        }
+        return saved;
 
     }
 
@@ -460,7 +516,16 @@ public class QuoteService {
 
         }
 
-
+        if (notificationService != null) {
+            notificationService.notify(
+                    quote.buyerId(),
+                    "Có chào giá mới từ xưởng gốm",
+                    "Xưởng \"" + artisan.workshopName() + "\" vừa gửi báo giá cho yêu cầu \"" + quote.title() + "\".",
+                    "BID",
+                    quoteId,
+                    "/quote/" + quoteId
+            );
+        }
 
         return savedBid;
 
@@ -596,6 +661,31 @@ public class QuoteService {
 
         quoteRepository.save(updatedQuote);
 
+        if (notificationService != null) {
+            artisanRepository.findById(bid.artisanId()).ifPresent(winArt ->
+                    notificationService.notify(
+                            winArt.userId(),
+                            "Chào giá của bạn đã được chấp thuận",
+                            "Khách hàng đã chọn xưởng của bạn cho yêu cầu \"" + quote.title() + "\". Đơn chuyển sang Đang sản xuất.",
+                            "BID",
+                            quoteId,
+                            "/quote/" + quoteId
+                    )
+            );
+            bidRepository.findByQuoteRequestId(quoteId).stream()
+                    .filter(b -> !b.id().equals(bidId))
+                    .forEach(other -> artisanRepository.findById(other.artisanId()).ifPresent(otherArt ->
+                            notificationService.notify(
+                                    otherArt.userId(),
+                                    "Yêu cầu báo giá đã chốt xưởng khác",
+                                    "Khách hàng đã chọn đơn vị khác cho yêu cầu \"" + quote.title() + "\".",
+                                    "BID",
+                                    quoteId,
+                                    "/quote/" + quoteId
+                            )
+                    ));
+        }
+
     }
 
 
@@ -670,7 +760,18 @@ public class QuoteService {
 
         );
 
-        return quoteRepository.save(updated);
+        QuoteRequest saved = quoteRepository.save(updated);
+        if (notificationService != null) {
+            notificationService.notify(
+                    quote.buyerId(),
+                    "Đơn hàng báo giá đã được giao",
+                    "Xưởng đã đánh dấu hoàn thành và giao hàng cho yêu cầu \"" + quote.title() + "\". Vui lòng xác nhận nhận hàng.",
+                    "QUOTE",
+                    quoteId,
+                    "/quote/" + quoteId
+            );
+        }
+        return saved;
 
     }
 
@@ -704,7 +805,22 @@ public class QuoteService {
 
         );
 
-        return quoteRepository.save(updated);
+        QuoteRequest saved = quoteRepository.save(updated);
+        if (notificationService != null && quote.acceptedBidId() != null) {
+            bidRepository.findById(quote.acceptedBidId()).ifPresent(bid ->
+                    artisanRepository.findById(bid.artisanId()).ifPresent(art ->
+                            notificationService.notify(
+                                    art.userId(),
+                                    "Khách hàng đã xác nhận nhận hàng",
+                                    "Đơn báo giá \"" + quote.title() + "\" đã hoàn tất (CLOSED).",
+                                    "QUOTE",
+                                    quoteId,
+                                    "/quote/" + quoteId
+                            )
+                    )
+            );
+        }
+        return saved;
 
     }
 
