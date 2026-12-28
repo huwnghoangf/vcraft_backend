@@ -16,5 +16,11 @@ public record Order(
         String cancelReason,
         List<OrderItem> items,
         Instant createdAt,
-        Instant updatedAt
-) {}
+        Instant updatedAt,
+        UUID batchId
+) {
+    public Order withStatus(OrderStatus newStatus) {
+        return new Order(id, buyerId, shippingAddress, paymentMethod, note, newStatus,
+                totalAmount, cancelReason, items, createdAt, Instant.now(), batchId);
+    }
+}

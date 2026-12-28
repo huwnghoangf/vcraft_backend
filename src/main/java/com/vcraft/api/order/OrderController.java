@@ -99,4 +99,12 @@ public class OrderController {
         Caller caller = CallerResolver.resolve(authentication);
         return ResponseEntity.ok(orderService.updateOrderStatus(caller, id, request.status(), request.note()));
     }
+
+    @PatchMapping("/orders/{id}/confirm-received")
+    @Operation(summary = "Buyer xác nhận đã nhận hàng (Delivered -> Completed); đồng bộ yêu cầu báo giá liên quan sang Hoàn thành")
+    public ResponseEntity<Order> confirmReceived(Authentication authentication,
+                                                @PathVariable UUID id) {
+        Caller caller = CallerResolver.resolve(authentication);
+        return ResponseEntity.ok(orderService.confirmReceived(caller, id));
+    }
 }

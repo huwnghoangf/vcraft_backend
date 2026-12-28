@@ -15,4 +15,5 @@ public interface OrderRepository {
     long countByArtisanId(UUID artisanId, OrderStatus status);
     List<Order> findAll(OrderStatus status, int page, int limit);
     long countAll(OrderStatus status);
+    List<Order> findByBatchId(UUID batchId);
 }

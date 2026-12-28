@@ -76,6 +76,11 @@ public class OrderRepositoryAdapter implements OrderRepository {
         return jpaRepository.countAllByStatus(status != null ? status.name() : null);
     }
 
+    @Override
+    public List<Order> findByBatchId(UUID batchId) {
+        return jpaRepository.findByBatchId(batchId).stream().map(this::toDomain).toList();
+    }
+
     private Order toDomain(OrderEntity entity) {
         List<OrderItem> items = entity.getItems().stream()
                 .map(i -> new OrderItem(i.getId(), entity.getId(), i.getProductId(), i.getArtisanId(), i.getProductName(), i.getPrice(), i.getQuantity()))
@@ -92,7 +97,8 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 entity.getCancelReason(),
                 items,
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                entity.getBatchId()
         );
     }
 
@@ -109,6 +115,8 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 domain.createdAt(),
                 domain.updatedAt()
         );
+
+        entity.setBatchId(domain.batchId());
 
         if (domain.items() != null) {
             List<OrderItemEntity> itemEntities = new ArrayList<>();

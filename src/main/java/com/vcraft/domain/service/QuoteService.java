@@ -19,13 +19,19 @@ import com.vcraft.domain.model.BidStatus;
 
 import com.vcraft.domain.model.Caller;
 
+import com.vcraft.domain.model.OrderStatus;
+
 import com.vcraft.domain.model.QuoteRequest;
 
 import com.vcraft.domain.model.QuoteStatus;
 
 import com.vcraft.domain.repository.ArtisanRepository;
 
+import com.vcraft.domain.repository.BatchRepository;
+
 import com.vcraft.domain.repository.BidRepository;
+
+import com.vcraft.domain.repository.OrderRepository;
 
 import com.vcraft.domain.repository.QuoteRepository;
 
@@ -55,6 +61,10 @@ public class QuoteService {
 
     private final NotificationService notificationService;
 
+    private final OrderRepository orderRepository;
+
+    private final BatchRepository batchRepository;
+
 
 
     public QuoteService(QuoteRepository quoteRepository,
@@ -77,6 +87,24 @@ public class QuoteService {
 
                         NotificationService notificationService) {
 
+        this(quoteRepository, bidRepository, artisanRepository, notificationService, null, null);
+
+    }
+
+
+
+    public QuoteService(QuoteRepository quoteRepository,
+
+                        BidRepository bidRepository,
+
+                        ArtisanRepository artisanRepository,
+
+                        NotificationService notificationService,
+
+                        OrderRepository orderRepository,
+
+                        BatchRepository batchRepository) {
+
         this.quoteRepository = quoteRepository;
 
         this.bidRepository = bidRepository;
@@ -84,6 +112,10 @@ public class QuoteService {
         this.artisanRepository = artisanRepository;
 
         this.notificationService = notificationService;
+
+        this.orderRepository = orderRepository;
+
+        this.batchRepository = batchRepository;
 
     }
 
@@ -806,6 +838,7 @@ public class QuoteService {
         );
 
         QuoteRequest saved = quoteRepository.save(updated);
+        completeLinkedOrders(quoteId);
         if (notificationService != null && quote.acceptedBidId() != null) {
             bidRepository.findById(quote.acceptedBidId()).ifPresent(bid ->
                     artisanRepository.findById(bid.artisanId()).ifPresent(art ->
@@ -825,6 +858,20 @@ public class QuoteService {
     }
 
 
+
+    /**
+     * Khách xác nhận nhận hàng cho yêu cầu: các đơn đã giao (DELIVERED) gắn với lô của yêu cầu này chuyển sang COMPLETED.
+     */
+    private void completeLinkedOrders(UUID quoteId) {
+        if (batchRepository == null || orderRepository == null) {
+            return;
+        }
+        batchRepository.findByQuoteRequestId(quoteId).forEach(batch ->
+                orderRepository.findByBatchId(batch.id()).stream()
+                        .filter(order -> order.status() == OrderStatus.DELIVERED)
+                        .forEach(order -> orderRepository.save(order.withStatus(OrderStatus.COMPLETED)))
+        );
+    }
 
     private QuoteRequest getQuote(UUID quoteId) {
 

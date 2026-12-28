@@ -56,7 +56,7 @@ public class QuoteRepositoryAdapter implements QuoteRepository {
     public List<QuoteRequest> findIncomingForArtisan(UUID artisanId, QuoteStatus status, int page, int limit) {
         var pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit), Sort.by(Sort.Direction.DESC, "createdAt"));
         String statusStr = status != null ? status.name() : null;
-        return jpaRepository.findIncomingForArtisans(statusStr, pageable).getContent().stream()
+        return jpaRepository.findIncomingForArtisans(artisanId, statusStr, pageable).getContent().stream()
                 .map(this::toDomain)
                 .toList();
     }
@@ -64,7 +64,7 @@ public class QuoteRepositoryAdapter implements QuoteRepository {
     @Override
     public long countIncomingForArtisan(UUID artisanId, QuoteStatus status) {
         String statusStr = status != null ? status.name() : null;
-        return jpaRepository.countIncomingForArtisans(statusStr);
+        return jpaRepository.countIncomingForArtisans(artisanId, statusStr);
     }
 
     @Override

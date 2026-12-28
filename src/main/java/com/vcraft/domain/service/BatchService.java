@@ -364,7 +364,8 @@ public class BatchService {
                 null,
                 List.of(item),
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                batch.id()
         );
         Order savedOrder = orderRepository.save(order);
 

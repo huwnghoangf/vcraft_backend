@@ -1,6 +1,7 @@
 package com.vcraft.infrastructure.repository;
 
 import com.vcraft.infrastructure.entity.OrderEntity;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,4 +25,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     Page<OrderEntity> findAllByStatus(@Param("status") String status, Pageable pageable);
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE (:status IS NULL OR o.status = :status)")
     long countAllByStatus(@Param("status") String status);
+
+    @Query("SELECT o FROM OrderEntity o WHERE o.batchId = :batchId")
+    List<OrderEntity> findByBatchId(@Param("batchId") UUID batchId);
 }

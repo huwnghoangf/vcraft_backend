@@ -76,7 +76,8 @@ class OrderServiceTest {
                 null,
                 List.of(item),
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                null
         );
     }
 

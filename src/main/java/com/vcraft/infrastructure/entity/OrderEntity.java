@@ -49,6 +49,9 @@ public class OrderEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "batch_id")
+    private UUID batchId;
+
     public OrderEntity() {}
 
     public OrderEntity(UUID id, UUID buyerId, String shippingAddress, String paymentMethod,
@@ -88,4 +91,6 @@ public class OrderEntity {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public UUID getBatchId() { return batchId; }
+    public void setBatchId(UUID batchId) { this.batchId = batchId; }
 }

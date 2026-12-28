@@ -97,8 +97,10 @@ public class DomainBeansConfig {
     public QuoteService quoteService(QuoteRepository quoteRepository,
                                     BidRepository bidRepository,
                                     ArtisanRepository artisanRepository,
-                                    NotificationService notificationService) {
-        return new QuoteService(quoteRepository, bidRepository, artisanRepository, notificationService);
+                                    NotificationService notificationService,
+                                    OrderRepository orderRepository,
+                                    BatchRepository batchRepository) {
+        return new QuoteService(quoteRepository, bidRepository, artisanRepository, notificationService, orderRepository, batchRepository);
     }
 
     @Bean
@@ -112,8 +114,10 @@ public class DomainBeansConfig {
                                      ProductRepository productRepository,
                                      ArtisanRepository artisanRepository,
                                      NotificationService notificationService,
-                                     UserRepository userRepository) {
-        return new OrderService(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, userRepository);
+                                     UserRepository userRepository,
+                                     QuoteRepository quoteRepository,
+                                     BatchRepository batchRepository) {
+        return new OrderService(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, userRepository, quoteRepository, batchRepository);
     }
 
     @Bean

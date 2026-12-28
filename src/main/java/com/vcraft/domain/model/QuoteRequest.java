@@ -22,6 +22,14 @@ public record QuoteRequest(
         Instant createdAt,
         Instant updatedAt
 ) {
+    public QuoteRequest withStatus(QuoteStatus newStatus) {
+        return new QuoteRequest(
+                id, buyerId, categoryId, title, description, quantity, unit, deadline,
+                newStatus, targetArtisanIds, deliveryNote, deliveryImages, acceptedBidId,
+                version + 1, createdAt, Instant.now()
+        );
+    }
+
     public boolean isDraft() {
         return status == QuoteStatus.DRAFT;
     }

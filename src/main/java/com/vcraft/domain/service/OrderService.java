@@ -5,21 +5,27 @@ import com.vcraft.domain.exception.ForbiddenException;
 import com.vcraft.domain.exception.InvalidInputException;
 import com.vcraft.domain.exception.NotFoundException;
 import com.vcraft.domain.model.ArtisanProfile;
+import com.vcraft.domain.model.Batch;
 import com.vcraft.domain.model.Caller;
 import com.vcraft.domain.model.Cart;
 import com.vcraft.domain.model.Order;
 import com.vcraft.domain.model.OrderItem;
 import com.vcraft.domain.model.OrderStatus;
 import com.vcraft.domain.model.Product;
+import com.vcraft.domain.model.QuoteRequest;
+import com.vcraft.domain.model.QuoteStatus;
 import com.vcraft.domain.repository.ArtisanRepository;
+import com.vcraft.domain.repository.BatchRepository;
 import com.vcraft.domain.repository.CartRepository;
 import com.vcraft.domain.repository.OrderRepository;
 import com.vcraft.domain.repository.ProductRepository;
+import com.vcraft.domain.repository.QuoteRepository;
 import com.vcraft.domain.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class OrderService {
@@ -30,12 +36,14 @@ public class OrderService {
     private final ArtisanRepository artisanRepository;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
+    private final QuoteRepository quoteRepository;
+    private final BatchRepository batchRepository;
 
     public OrderService(OrderRepository orderRepository,
                         CartRepository cartRepository,
                         ProductRepository productRepository,
                         ArtisanRepository artisanRepository) {
-        this(orderRepository, cartRepository, productRepository, artisanRepository, null, null);
+        this(orderRepository, cartRepository, productRepository, artisanRepository, null, null, null, null);
     }
 
     public OrderService(OrderRepository orderRepository,
@@ -43,7 +51,7 @@ public class OrderService {
                         ProductRepository productRepository,
                         ArtisanRepository artisanRepository,
                         NotificationService notificationService) {
-        this(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, null);
+        this(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, null, null, null);
     }
 
     public OrderService(OrderRepository orderRepository,
@@ -52,12 +60,25 @@ public class OrderService {
                         ArtisanRepository artisanRepository,
                         NotificationService notificationService,
                         UserRepository userRepository) {
+        this(orderRepository, cartRepository, productRepository, artisanRepository, notificationService, userRepository, null, null);
+    }
+
+    public OrderService(OrderRepository orderRepository,
+                        CartRepository cartRepository,
+                        ProductRepository productRepository,
+                        ArtisanRepository artisanRepository,
+                        NotificationService notificationService,
+                        UserRepository userRepository,
+                        QuoteRepository quoteRepository,
+                        BatchRepository batchRepository) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
         this.artisanRepository = artisanRepository;
         this.notificationService = notificationService;
         this.userRepository = userRepository;
+        this.quoteRepository = quoteRepository;
+        this.batchRepository = batchRepository;
     }
 
     public Order createOrderFromCart(Caller caller, String shippingAddress, String paymentMethod, String note) {
@@ -102,7 +123,8 @@ public class OrderService {
                 null,
                 orderItems,
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                null
         );
 
         Order saved = orderRepository.save(order);
@@ -169,7 +191,7 @@ public class OrderService {
         Order updated = new Order(
                 order.id(), order.buyerId(), order.shippingAddress(), order.paymentMethod(),
                 order.note(), OrderStatus.CANCELLED, order.totalAmount(), reason,
-                order.items(), order.createdAt(), Instant.now()
+                order.items(), order.createdAt(), Instant.now(), order.batchId()
         );
         Order saved = orderRepository.save(updated);
         if (notificationService != null) {
@@ -217,17 +239,29 @@ public class OrderService {
         return orderRepository.countAll(parseStatusOrThrow(status));
     }
 
+    /**
+     * Admin xác nhận đơn đã giao và thu COD (SHIPPING -> DELIVERED).
+     * Đồng bộ yêu cầu báo giá liên kết qua lô sản xuất: đang sản xuất -> đã giao,
+     * để khách hàng thấy và xác nhận nhận hàng trên yêu cầu của mình.
+     */
     public Order confirmDelivered(Caller caller, UUID orderId, String note) {
         caller.requireAdmin();
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng"));
         if (order.status() != OrderStatus.SHIPPING) throw new ConflictException("Chỉ có thể xác nhận đơn đang ở trạng thái SHIPPING");
-        Order updated = new Order(order.id(), order.buyerId(), order.shippingAddress(), order.paymentMethod(), note != null ? note : order.note(), OrderStatus.DELIVERED, order.totalAmount(), order.cancelReason(), order.items(), order.createdAt(), Instant.now());
+        Order updated = new Order(order.id(), order.buyerId(), order.shippingAddress(), order.paymentMethod(), note != null ? note : order.note(), OrderStatus.DELIVERED, order.totalAmount(), order.cancelReason(), order.items(), order.createdAt(), Instant.now(), order.batchId());
         Order saved = orderRepository.save(updated);
+
+        findLinkedQuote(saved).ifPresent(quote -> {
+            if (quote.status() == QuoteStatus.IN_PRODUCTION) {
+                quoteRepository.save(quote.withStatus(QuoteStatus.DELIVERED));
+            }
+        });
+
         if (notificationService != null) {
             notificationService.notify(
                     order.buyerId(),
                     "Đơn hàng đã giao thành công",
-                    "Đơn hàng #" + order.id().toString().substring(0, 8) + " đã được Admin xác nhận giao hàng (DELIVERED).",
+                    "Đơn hàng #" + order.id().toString().substring(0, 8) + " đã được Admin xác nhận giao hàng (DELIVERED). Vui lòng xác nhận đã nhận hàng.",
                     "ORDER",
                     order.id(),
                     "/orders"
@@ -238,6 +272,47 @@ public class OrderService {
                                     art.userId(),
                                     "Admin đã xác nhận giao đơn hàng",
                                     "Đơn hàng #" + order.id().toString().substring(0, 8) + " đã được Admin xác nhận giao thành công.",
+                                    "ORDER",
+                                    order.id(),
+                                    "/dashboard/artisan/orders"
+                            )
+                    )
+            );
+        }
+        return saved;
+    }
+
+    /**
+     * Khách hàng xác nhận đã nhận hàng (DELIVERED -> COMPLETED).
+     * Đồng bộ yêu cầu báo giá liên kết sang Hoàn thành (CLOSED).
+     */
+    public Order confirmReceived(Caller caller, UUID orderId) {
+        UUID buyerId = caller.requireUserId();
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng"));
+
+        if (!order.buyerId().equals(buyerId)) {
+            throw new ForbiddenException("Chỉ người đặt hàng mới có thể xác nhận đã nhận hàng");
+        }
+        if (order.status() != OrderStatus.DELIVERED) {
+            throw new ConflictException("Chỉ có thể xác nhận đã nhận hàng khi đơn đã được giao (DELIVERED)");
+        }
+
+        Order saved = orderRepository.save(order.withStatus(OrderStatus.COMPLETED));
+
+        findLinkedQuote(saved).ifPresent(quote -> {
+            if (quote.status() == QuoteStatus.DELIVERED || quote.status() == QuoteStatus.IN_PRODUCTION) {
+                quoteRepository.save(quote.withStatus(QuoteStatus.CLOSED));
+            }
+        });
+
+        if (notificationService != null) {
+            order.items().stream().map(OrderItem::artisanId).distinct().forEach(aid ->
+                    artisanRepository.findById(aid).ifPresent(art ->
+                            notificationService.notify(
+                                    art.userId(),
+                                    "Khách hàng đã xác nhận nhận hàng",
+                                    "Đơn hàng #" + order.id().toString().substring(0, 8) + " đã hoàn thành.",
                                     "ORDER",
                                     order.id(),
                                     "/dashboard/artisan/orders"
@@ -271,11 +346,14 @@ public class OrderService {
         if (status == OrderStatus.DELIVERED) {
             throw new ForbiddenException("Dùng nghiệp vụ Admin xác nhận giao hàng để chuyển sang DELIVERED");
         }
+        if (status == OrderStatus.COMPLETED) {
+            throw new ForbiddenException("Chỉ khách hàng mới xác nhận đã nhận hàng để chuyển sang COMPLETED");
+        }
 
         Order updated = new Order(
                 order.id(), order.buyerId(), order.shippingAddress(), order.paymentMethod(),
                 note != null ? note : order.note(), status, order.totalAmount(),
-                order.cancelReason(), order.items(), order.createdAt(), Instant.now()
+                order.cancelReason(), order.items(), order.createdAt(), Instant.now(), order.batchId()
         );
         Order saved = orderRepository.save(updated);
         if (notificationService != null) {
@@ -301,6 +379,16 @@ public class OrderService {
             }
         }
         return saved;
+    }
+
+    /** Yêu cầu báo giá gắn với đơn qua lô sản xuất (đơn được tạo khi lô hoàn thành 6 công đoạn). */
+    private Optional<QuoteRequest> findLinkedQuote(Order order) {
+        if (order.batchId() == null || batchRepository == null || quoteRepository == null) {
+            return Optional.empty();
+        }
+        return batchRepository.findById(order.batchId())
+                .map(Batch::quoteRequestId)
+                .flatMap(quoteRepository::findById);
     }
 
     private OrderStatus parseStatus(String status) {
